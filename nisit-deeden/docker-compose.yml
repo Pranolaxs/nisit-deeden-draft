@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8080/api
+      - NEXT_PUBLIC_APP_NAME=ระบบนิสิตดีเด่น
+    depends_on:
+      - backend
+    networks:
+      - nisit-deeden-network
+
+  # Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_PORT=8080
+      - SERVER_HOST=0.0.0.0
+      - ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_EXPIRATION=24
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - GOOGLE_REDIRECT_URL=http://localhost:8080/api/auth/callback/google
+      - KU_CLIENT_ID=${KU_CLIENT_ID}
+      - KU_CLIENT_SECRET=${KU_CLIENT_SECRET}
+      - KU_REDIRECT_URL=http://localhost:8080/api/auth/callback/ku
+      - FRONTEND_URL=http://localhost:3000
+      - STORAGE_TYPE=local
+      - STORAGE_PATH=/app/uploads
+    volumes:
+      - uploads:/app/uploads
+    networks:
+      - nisit-deeden-network
+
+  # Nginx (optional reverse proxy)
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - nisit-deeden-network
+    profiles:
+      - production
+
+volumes:
+  uploads:
+
+networks:
+  nisit-deeden-network:
+    driver: bridge
